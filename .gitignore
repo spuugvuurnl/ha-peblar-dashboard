@@ -1,0 +1,9 @@
+# Eigen verbindingsgegevens voor deploy.py
+deploy.local.json
+*.local.json
+
+# Python / editor
+__pycache__/
+*.pyc
+.vscode/
+.idea/

@@ -1,0 +1,108 @@
+input_text:
+  # Optioneel: opslag van je eigen leverancier bovenop de EnergyZero all-in prijs, per ingangsdatum, als JSON.
+  # Leeg laten = EnergyZero-prijs zonder opslag. Voorbeeld (Ontwikkelaarshulpmiddelen > Acties > input_text.set_value):
+  # {"profiles":[{"from":"2026-01-01","name":"Mijn leverancier","opslag_eur_kwh":0.018}]}
+  energieprijzen_leveranciers:
+    name: Energieprijzen · leveranciersfasering
+    max: 255
+
+input_number:
+  # ERE-vergoeding per kWh die je voor thuisladen terugkrijgt; wordt van de thuisprijs afgetrokken.
+  # Zet de waarde één keer in de UI (bv. 0,08); die blijft bewaard na een herstart. Geen ERE? Laat op 0.
+  energieprijzen_ere_credit:
+    name: Energieprijzen · ERE-verrekening
+    min: 0
+    max: 0.5
+    step: 0.001
+    mode: box
+    unit_of_measurement: "€/kWh"
+
+template:
+  # Uurprijzen van vandaag (en na 17:00 ook morgen) uit de EnergyZero-integratie, elk kwartier ververst.
+  # De EnergyZero-integratie wordt automatisch gevonden; er hoeft niets ingevuld te worden.
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: "/15"
+    actions:
+      - action: energyzero.get_energy_prices
+        data:
+          config_entry: "{{ integration_entities('energyzero') | map('config_entry_id') | select | first }}"
+          incl_vat: true
+          price_type: all_in
+          interval: hour
+          start: "{{ today_at('00:00').isoformat() }}"
+          end: "{{ (today_at('23:59:00') + timedelta(days=(1 if now().hour >= 17 else 0))).isoformat() }}"
+        response_variable: energieprijzen
+    sensor:
+      - name: Stroomprijzen all-in 48u
+        unique_id: stroomprijzen_all_in_48u
+        default_entity_id: sensor.stroomprijzen_all_in_48u
+        state: "{{ now().isoformat() }}"
+        attributes:
+          prices: "{{ energieprijzen.prices | default([], true) }}"
+
+  # Bovenstaande prijzen plus de leveranciersopslag; dit is de sensor die dashboard en automatiseringen gebruiken.
+  - sensor:
+      - name: Stroomprijzen tariefprofiel 48u
+        unique_id: stroomprijzen_tariefprofiel_48u
+        unit_of_measurement: "€/kWh"
+        state_class: measurement
+        state: >-
+          {% set config = states('input_text.energieprijzen_leveranciers')
+            | from_json(default={'profiles': []}) %}
+          {% set dag = now().strftime('%Y-%m-%d') %}
+          {% set ns = namespace(naam='EnergyZero', opslag=0) %}
+          {% for profiel in config.get('profiles', [])|sort(attribute='from') %}
+            {% if profiel.get('from', '') <= dag %}
+              {% set ns.naam = profiel.get('name', 'EnergyZero') %}
+              {% set ns.opslag = profiel.get('opslag_eur_kwh', 0)|float(0) %}
+            {% endif %}
+          {% endfor %}
+          {% set basis = states('sensor.energyzero_today_energy_all_in_current_price')|float(none) %}
+          {{ (basis + ns.opslag) if basis is not none else 'unavailable' }}
+        attributes:
+          friendly_name: Stroomprijs · all-in tariefprofiel
+          leverancier: >-
+            {% set config = states('input_text.energieprijzen_leveranciers')
+              | from_json(default={'profiles': []}) %}
+            {% set dag = now().strftime('%Y-%m-%d') %}
+            {% set ns = namespace(naam='Onbekend') %}
+            {% for profiel in config.get('profiles', [])|sort(attribute='from') %}
+              {% if profiel.get('from', '') <= dag %}
+                {% set ns.naam = profiel.get('name', 'Onbekend') %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.naam }}
+          leveranciersopslag_eur_kwh: >-
+            {% set config = states('input_text.energieprijzen_leveranciers')
+              | from_json(default={'profiles': []}) %}
+            {% set dag = now().strftime('%Y-%m-%d') %}
+            {% set ns = namespace(opslag=0) %}
+            {% for profiel in config.get('profiles', [])|sort(attribute='from') %}
+              {% if profiel.get('from', '') <= dag %}
+                {% set ns.opslag = profiel.get('opslag_eur_kwh', 0)|float(0) %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.opslag }}
+          prices: >-
+            {% set config = states('input_text.energieprijzen_leveranciers')
+              | from_json(default={'profiles': []}) %}
+            {% set bron = state_attr('sensor.stroomprijzen_all_in_48u', 'prices') or [] %}
+            {% set ns = namespace(items=[]) %}
+            {% for p in bron %}
+              {% set dt = as_local(as_datetime(p.get('timestamp', p.get('start')), none)) %}
+              {% if dt is not none and p.get('price') is not none %}
+                {% set dag = dt.strftime('%Y-%m-%d') %}
+                {% set tarief = namespace(opslag=0) %}
+                {% for profiel in config.get('profiles', [])|sort(attribute='from') %}
+                  {% if profiel.get('from', '') <= dag %}
+                    {% set tarief.opslag = profiel.get('opslag_eur_kwh', 0)|float(0) %}
+                  {% endif %}
+                {% endfor %}
+                {% set waarde = p['price']|float + tarief.opslag %}
+                {% set ns.items = ns.items + [dict(timestamp=p.get('timestamp', p.get('start')), price=waarde)] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items|to_json }}

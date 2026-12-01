@@ -1,0 +1,460 @@
+title: Peblar
+# Mobile-first Peblar dashboard (ontwerp: Claude Design canvas "Laadpaal-kaart Peblar").
+# Twee button-cards met eigen responsive HTML; geen vaste hoogtes, zodat tekst nooit wordt afgekapt.
+# Knoppen en tijdvelden roepen de HA-service direct aan via het globale hass-object.
+button_card_templates:
+  peblar_base:
+    show_icon: false
+    show_name: false
+    show_state: false
+    show_label: false
+    tap_action:
+      action: none
+    hold_action:
+      action: none
+    grid_options:
+      columns: full
+      rows: auto
+    styles:
+      card:
+        - padding: 16px
+        - border-radius: 20px
+        - box-sizing: border-box
+        - overflow: visible
+      grid:
+        - grid-template-areas: '"body"'
+        - grid-template-columns: minmax(0, 1fr)
+      custom_fields:
+        body:
+          - justify-self: stretch
+          - width: 100%
+          - min-width: 0
+          - text-align: left
+          - white-space: normal
+          - color: var(--primary-text-color)
+          - font-size: 14px
+          - line-height: 1.35
+    extra_styles: |
+      /* button-card maakt een kaart zonder acties 'disabled' (pointer-events: none); de knoppen erin moeten wél werken */
+      #card, #card.disabled { pointer-events: auto !important; cursor: default; }
+      /* De body stopt touchstart/touchend: button-card's action handler op ha-card doet anders
+         preventDefault() op touchend (en click), waardoor tikken op knoppen/tijdvelden op mobiel niets doen. */
+      .pb-col { display: flex; flex-direction: column; min-width: 0; }
+      .pb-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+      .pb-muted { color: var(--secondary-text-color); }
+      .pb-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+        background: rgba(0,0,0,.22); border-radius: 16px; padding: 5px; }
+      .pb-mode { min-height: 60px; border-radius: 12px; border: 1px solid transparent; background: transparent;
+        color: var(--secondary-text-color); display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 4px; cursor: pointer; padding: 6px 4px; font: inherit;
+        -webkit-tap-highlight-color: transparent; transition: background .15s, border-color .15s; }
+      .pb-mode span { font-size: 13px; font-weight: 500; color: var(--primary-text-color); line-height: 1.1; }
+      .pb-mode:active { background: rgba(255,255,255,.06); }
+      .pb-mode:focus-visible { outline: 2px solid #6fbf73; outline-offset: 2px; }
+      .pb-panel { background: rgba(0,0,0,.22); border-radius: 16px; padding: 14px; display: flex;
+        flex-direction: column; gap: 10px; }
+      .pb-block { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 44px; gap: 8px;
+        align-items: center; }
+      .pb-tp { position: relative; display: flex; align-items: center; justify-content: center; height: 44px;
+        min-width: 0; border-radius: 10px; background: rgba(255,255,255,.06); cursor: pointer; }
+      .pb-tp b { font-size: 18px; font-weight: 500; color: var(--primary-text-color); font-variant-numeric: tabular-nums; }
+      .pb-tp input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0;
+        padding: 0; border: 0; font-size: 16px; cursor: pointer; color-scheme: dark; }
+      .pb-tp input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto;
+        height: auto; cursor: pointer; }
+      .pb-tp:focus-within, .pb-del:focus-visible, .pb-add:focus-visible { outline: 2px solid #6fbf73; outline-offset: 2px; }
+      .pb-del { width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; cursor: pointer;
+        color: var(--secondary-text-color); display: flex; align-items: center; justify-content: center;
+        -webkit-tap-highlight-color: transparent; }
+      .pb-del:active { background: rgba(255,255,255,.08); }
+      .pb-del ha-icon { --mdc-icon-size: 20px; width: 20px; height: 20px; flex: none; margin: 0; }
+      .pb-add { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+        border-radius: 10px; border: 1px dashed var(--divider-color, #444); background: transparent;
+        color: var(--primary-text-color); font: inherit; font-size: 14px; cursor: pointer;
+        -webkit-tap-highlight-color: transparent; }
+      .pb-add:active { background: rgba(255,255,255,.06); }
+      .pb-add ha-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; flex: none; margin: 0; color: var(--secondary-text-color); }
+      .pb-add span { flex: none; }
+      .pb-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px;
+        border-radius: 12px; border: 1px solid var(--divider-color, #444); background: rgba(255,255,255,.04);
+        color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer;
+        -webkit-tap-highlight-color: transparent; transition: background .15s, border-color .15s; }
+      .pb-toggle:active { background: rgba(255,255,255,.08); }
+      .pb-toggle:focus-visible { outline: 2px solid #6fbf73; outline-offset: 2px; }
+      .pb-sw { position: relative; flex: none; width: 46px; height: 28px; border-radius: 14px;
+        background: rgba(255,255,255,.18); transition: background .15s; }
+      .pb-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+        border-radius: 11px; background: #fff; transition: transform .15s; }
+      .pb-toggle[aria-checked="true"] .pb-sw { background: #e5534b; }
+      .pb-toggle[aria-checked="true"] .pb-sw::after { transform: translateX(18px); }
+      .pb-toggle.pb-green[aria-checked="true"] { border-color: rgba(111,191,115,.6); background: rgba(111,191,115,.10); }
+      .pb-toggle.pb-green[aria-checked="true"] .pb-sw { background: #6fbf73; }
+      .pb-h { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+      .pb-h ha-icon { --mdc-icon-size: 20px; width: 20px; height: 20px; flex: none; margin: 0; color: var(--secondary-text-color); }
+      .pb-field { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+      .pb-field > span:first-child { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; }
+      .pb-num { display: flex; align-items: center; gap: 6px; flex: none; height: 44px; padding: 0 12px;
+        border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid transparent; }
+      .pb-num:focus-within { border-color: #6fbf73; }
+      .pb-num input { width: 64px; border: 0; outline: 0; background: transparent; color: var(--primary-text-color);
+        font: inherit; font-size: 17px; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; padding: 0; }
+      .pb-num input:invalid { color: #f4a7a1; }
+      .pb-num small { color: var(--secondary-text-color); font-size: 13px; white-space: nowrap; }
+
+  peblar_status:
+    template: peblar_base
+    entity: input_select.peblar_bedieningsmodus
+    triggers_update:
+      - input_select.peblar_bedieningsmodus
+      - sensor.peblar_ev_charger_status
+      - sensor.peblar_ev_charger_vermogen
+      - sensor.peblar_ev_charger_sessie_energie
+      - input_text.peblar_laadblokken
+      - sensor.stroomprijzen_tariefprofiel_48u
+      - input_number.peblar_laadpaal_tarief
+      - input_number.energieprijzen_ere_credit
+      - input_boolean.peblar_direct_ook_als_duurder
+      - input_boolean.peblar_direct_prijspauze
+    custom_fields:
+      body: >-
+        [[[
+          const mode = states['input_select.peblar_bedieningsmodus']?.state || 'Zon';
+          // Prijsregel Direct (logica in peblar_planning): toestaan-schakelaar en of de regel nu pauzeert.
+          const allowDear = states['input_boolean.peblar_direct_ook_als_duurder']?.state === 'on';
+          const pricePaused = states['input_boolean.peblar_direct_prijspauze']?.state === 'on';
+          const s = states['sensor.peblar_ev_charger_status']?.state;
+          const watts = Number(states['sensor.peblar_ev_charger_vermogen']?.state);
+          const kwh = Number(states['sensor.peblar_ev_charger_sessie_energie']?.state);
+          // Laadblokken "HH:MM-HH:MM,HH:MM-HH:MM" (input_text); een blok over middernacht mag.
+          const blocksRaw = String(states['input_text.peblar_laadblokken']?.state || '');
+          const blocks = blocksRaw.split(',').filter(b => /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(b.trim())).map(b => b.trim().split('-'));
+          const inWin = (t) => blocks.some(([a, z]) => a < z ? (t >= a && t < z) : a > z ? (t >= a || t < z) : false);
+          const nowHm = new Date().toTimeString().slice(0, 5);
+          const nl = (n, d) => n.toLocaleString('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+          let title;
+          if (s === 'charging') title = mode === 'Uit' ? 'Laadt nog, ondanks Uit' : mode === 'Direct' ? 'Laden' : mode === 'Zon' ? 'Laden met zon' : (inWin(nowHm) ? 'Laden in blok' : 'Laden met zon');
+          else if (s === 'no_ev_connected') title = 'Geen auto aangesloten';
+          else if (mode === 'Uit' && s !== 'no_ev_connected' && s !== 'error' && !['unknown', 'unavailable', undefined].includes(s)) title = 'Aangesloten · laden uit';
+          else if (mode === 'Direct' && pricePaused && s !== 'error' && !['unknown', 'unavailable', undefined].includes(s)) title = 'Gepauzeerd';
+          else if (s === 'suspended') title = mode === 'Direct' ? 'Aangesloten · gepauzeerd' : 'Aangesloten · wacht op zon';
+          else if (s === 'error') title = 'Controleer de lader';
+          else if (['unknown', 'unavailable', undefined].includes(s)) title = 'Lader offline';
+          else title = 'Status wordt opgehaald';
+
+          const charging = s === 'charging' && Number.isFinite(watts) && watts > 0;
+          const power = !Number.isFinite(watts) ? '— W' : watts >= 1000 ? `${nl(watts / 1000, 1)} kW` : `${Math.round(watts)} W`;
+          const powerSub = s !== 'no_ev_connected' && Number.isFinite(kwh) && kwh >= 0.05 ? `${nl(kwh, 1)} kWh sessie` : 'vermogen';
+
+          const help = { Direct: 'Laadt meteen op vol vermogen.', Zon: 'Laadt alleen met zonne-overschot.',
+                         Gepland: 'Laadt op zon, en binnen je blokken direct.',
+                         Uit: 'Laden staat uit, ook als de auto is aangesloten.' }[mode] || '';
+          // [naam, icoon, accentkleur als RGB] — elke modus een eigen kleur
+          const modes = [['Uit', 'mdi:power', '229,83,75'], ['Direct', 'mdi:lightning-bolt-outline', '90,169,255'],
+                         ['Zon', 'mdi:white-balance-sunny', '242,201,76'], ['Gepland', 'mdi:calendar-clock-outline', '111,191,115']];
+          const call = "document.querySelector('home-assistant').hass.callService";
+          const buttons = modes.map(([m, icon, rgb]) => {
+            const sel = m === mode;
+            return `<button type="button" class="pb-mode" aria-pressed="${sel}"
+              style="${sel ? `background:rgba(${rgb},.14);border-color:rgba(${rgb},.6)` : ''}"
+              onclick="${call}('input_select','select_option',{entity_id:'input_select.peblar_bedieningsmodus',option:'${m}'})">
+              <ha-icon icon="${icon}" style="--mdc-icon-size:22px;color:${sel ? `rgb(${rgb})` : 'var(--secondary-text-color)'}"></ha-icon>
+              <span>${m}</span></button>`;
+          }).join('');
+
+          let planned = '';
+          if (mode === 'Gepland') {
+            // Zelfde basis als de prijskaart: uurgemiddelden voor de komende 24 uur, na aftrek ERE.
+            const ere = Number(states['input_number.energieprijzen_ere_credit']?.state) || 0;
+            const hourStart = new Date(); hourStart.setMinutes(0, 0, 0);
+            const from = hourStart.getTime();
+            const buckets = {};
+            for (const p of (states['sensor.stroomprijzen_tariefprofiel_48u']?.attributes?.prices || [])) {
+              const t = new Date(p.timestamp).getTime(), v = Number(p.price);
+              if (!Number.isFinite(t) || !Number.isFinite(v)) continue;
+              const h = Math.floor((t - from) / 36e5);
+              if (h >= 0 && h < 24) (buckets[h] = buckets[h] || []).push(v);
+            }
+            const slots = Array.from({ length: 24 }, (_, i) => ({
+              hm: new Date(from + i * 36e5).toTimeString().slice(0, 5),
+              v: buckets[i] ? buckets[i].reduce((a, c) => a + c, 0) / buckets[i].length - ere : null }));
+            const known = slots.filter(x => x.v !== null).map(x => x.v).sort((a, b) => a - b);
+            const cheapMax = known.length ? known[Math.max(0, Math.ceil(known.length * .25) - 1)] : -Infinity;
+            const cheap = (x) => x && x.v !== null && x.v <= cheapMax;
+
+
+            // Hint: eerstvolgende aaneengesloten blok groene (goedkoopste) uren.
+            let tip = '', i1g = -1;
+            const i0 = slots.findIndex(cheap);
+            if (i0 >= 0) {
+              let i1 = i0; while (cheap(slots[i1 + 1])) i1++;
+              i1g = i1;
+              const endTxt = new Date(from + (i1 + 1) * 36e5).toTimeString().slice(0, 5);
+              tip = i0 === 0 ? `Nu goedkoop, tot ${endTxt}` : `Goedkoop blok: ${slots[i0].hm}–${endTxt}`;
+              tip = `<div style="display:flex;align-items:center;justify-content:flex-start;gap:8px;font-size:14px;font-weight:500;color:#a8dcaa;text-align:left">
+                <ha-icon icon="mdi:lightbulb-on-outline" style="--mdc-icon-size:18px;width:18px;height:18px;display:inline-flex;color:#6fbf73;flex:none"></ha-icon><span style="flex:1;min-width:0;text-align:left">${tip}</span></div>`;
+            }
+            // Blokken bewerken: elke wijziging schrijft de hele lijst terug naar input_text.peblar_laadblokken.
+            const B = blocks.length ? blocks : [['23:00', '07:00']];
+            const enc = B.map(x => x.join('-')).join(',');
+            const save = (expr) => `${call}('input_text','set_value',{entity_id:'input_text.peblar_laadblokken',value:${expr}})`;
+            const parse = "this.dataset.b.split(',').map(x=>x.split('-'))";
+            const join = "b.map(x=>x.join('-')).join(',')";
+            const tp = (i, k, val, label) => `<label class="pb-tp"><b>${val}</b>
+              <input type="time" step="900" value="${val}" data-b="${enc}" aria-label="${label} blok ${i + 1}"
+                onclick="try{this.showPicker()}catch(e){}"
+                onchange="if(this.value){const b=${parse};b[${i}][${k}]=this.value;${save(join)}}"></label>`;
+            const rows = B.map(([a, z], i) => `<div class="pb-block">
+              ${tp(i, 0, a, 'Start')}<span class="pb-muted" aria-hidden="true">–</span>${tp(i, 1, z, 'Einde')}
+              ${B.length > 1 ? `<button type="button" class="pb-del" data-b="${enc}" aria-label="Blok ${a}–${z} verwijderen"
+                onclick="const b=${parse};b.splice(${i},1);${save(join)}"><ha-icon icon="mdi:close"></ha-icon></button>` : '<span></span>'}
+              </div>`).join('');
+            // Nieuw blok: het eerstvolgende goedkope blok als dat er nog niet in staat, anders 1 uur na het laatste blok.
+            let sug = i0 >= 0 ? [slots[i0].hm, new Date(from + (i1g + 1) * 36e5).toTimeString().slice(0, 5)] : null;
+            if (!sug || B.some(([a, z]) => a === sug[0] && z === sug[1])) {
+              const last = B[B.length - 1][1]; const h = (parseInt(last, 10) + 1) % 24;
+              sug = [last, String(h).padStart(2, '0') + last.slice(2)];
+            }
+            const add = B.length < 12 ? `<button type="button" class="pb-add" data-b="${enc}"
+              onclick="const b=${parse};b.push(['${sug[0]}','${sug[1]}']);${save(join)}">
+              <ha-icon icon="mdi:plus"></ha-icon><span>Blok toevoegen</span></button>` : '';
+            planned = `<div class="pb-panel">
+              <div style="font-size:15px;font-weight:500">Direct laden tussen</div>
+              <div class="pb-col" style="gap:8px">${rows}</div>
+              ${add}
+              ${tip}</div>`;
+          }
+
+          // Modus Direct: schakelaar "Altijd laden" met korte uitleg in dezelfde kaart.
+          let direct = '';
+          if (mode === 'Direct') {
+            const uitleg = allowDear
+              ? 'De auto laadt direct op <strong>zonder rekening te houden</strong> met prijzen van de laadpaal in de wijk.'
+              : 'De auto <strong>stopt</strong> met laden als de prijs thuis hoger is dan bij de laadpaal in de wijk.';
+            direct = `<button type="button" class="pb-toggle" role="switch" aria-checked="${allowDear}"
+                style="${allowDear ? 'border-color:rgba(229,83,75,.6);background:rgba(229,83,75,.12)' : ''}"
+                onclick="${call}('input_boolean','toggle',{entity_id:'input_boolean.peblar_direct_ook_als_duurder'})">
+                <span class="pb-col" style="flex:1;gap:4px">
+                  <span style="font-size:17px;font-weight:600">Altijd laden</span>
+                  <span class="pb-muted" style="font-size:13px;line-height:1.35">${uitleg}</span></span>
+                <span class="pb-sw" aria-hidden="true"></span></button>`;
+          }
+
+          // Het icoon bovenaan krijgt de kleur van de actieve modus.
+          const accent = (modes.find(([m]) => m === mode) || modes[modes.length - 1])[2];
+
+          return `<div class="pb-col" style="gap:12px" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation()">
+            <div class="pb-row" style="align-items:center">
+              <div style="width:48px;height:48px;flex:none;border-radius:14px;background:rgba(${accent},.14);display:flex;align-items:center;justify-content:center">
+                <ha-icon icon="mdi:ev-station" style="--mdc-icon-size:26px;color:rgb(${accent})"></ha-icon></div>
+              <div class="pb-col" style="flex:1;gap:2px">
+                <div class="pb-muted" style="font-size:12px;letter-spacing:.08em;text-transform:uppercase">Peblar · ${mode}</div>
+                <div style="font-size:19px;font-weight:700;line-height:1.2;overflow-wrap:anywhere">${title}</div></div>
+              <div style="flex:none;text-align:right;max-width:40%">
+                <div style="font-size:22px;font-weight:700;line-height:1.15;white-space:nowrap;color:${charging ? '#6fbf73' : 'var(--primary-text-color)'}">${power}</div>
+                <div class="pb-muted" style="font-size:12px;white-space:nowrap">${powerSub}</div></div>
+            </div>
+            <div class="pb-modes" role="group" aria-label="Laadmodus">${buttons}</div>
+            <div class="pb-muted" style="font-size:14px;padding:0 4px">${help}</div>
+            ${direct}
+            ${planned}
+          </div>`;
+        ]]]
+
+  peblar_prices:
+    template: peblar_base
+    entity: sensor.stroomprijzen_tariefprofiel_48u
+    triggers_update:
+      - sensor.stroomprijzen_tariefprofiel_48u
+      - input_select.peblar_bedieningsmodus
+      - input_text.peblar_laadblokken
+      - input_number.peblar_laadpaal_tarief
+      - input_number.energieprijzen_ere_credit
+    custom_fields:
+      body: >-
+        [[[
+          // Deze kaart toont thuisprijzen na aftrek van de ERE-vergoeding (alleen bij thuisladen)
+          // en kleurt een uur rood als die nettoprijs boven het laadpaaltarief ligt.
+          const POLE = Number(states['input_number.peblar_laadpaal_tarief']?.state);
+          const ERE = Number(states['input_number.energieprijzen_ere_credit']?.state) || 0;
+          const dearer = (v) => Number.isFinite(POLE) && v > POLE;
+          const nl = (n, d) => n.toLocaleString('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d });
+          const hourStart = new Date(); hourStart.setMinutes(0, 0, 0);
+          const from = hourStart.getTime();
+          // Gemiddelde per uur (werkt voor uur- én kwartierprijzen)
+          const buckets = {};
+          for (const p of (entity.attributes.prices || [])) {
+            const t = new Date(p.timestamp).getTime(), v = Number(p.price);
+            if (!Number.isFinite(t) || !Number.isFinite(v)) continue;
+            const h = Math.floor((t - from) / 36e5);
+            if (h < 0 || h > 23) continue;
+            (buckets[h] = buckets[h] || []).push(v);
+          }
+          const slots = Array.from({ length: 24 }, (_, i) => {
+            const b = buckets[i];
+            const d = new Date(from + i * 36e5);
+            return { hour: d.getHours(), hm: d.toTimeString().slice(0, 5), v: b ? b.reduce((a, c) => a + c, 0) / b.length - ERE : null };
+          });
+          const known = slots.filter(s => s.v !== null).map(s => s.v);
+          const sorted = known.slice().sort((a, b) => a - b);
+          const cheapMax = sorted.length ? sorted[Math.max(0, Math.ceil(sorted.length * .25) - 1)] : -Infinity;
+          const kMin = Math.min(...known), kMax = Math.max(...known);
+          const lo = kMin - Math.max(kMax - kMin, .02) * .15, hi = Math.max(kMax, lo + .01);
+
+          const mode = states['input_select.peblar_bedieningsmodus']?.state;
+          // Laadblokken "HH:MM-HH:MM,HH:MM-HH:MM" (input_text); een blok over middernacht mag.
+          const blocksRaw = String(states['input_text.peblar_laadblokken']?.state || '');
+          const blocks = blocksRaw.split(',').filter(b => /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(b.trim())).map(b => b.trim().split('-'));
+          const inWin = (t) => blocks.some(([a, z]) => a < z ? (t >= a && t < z) : a > z ? (t >= a || t < z) : false);
+          const planned = mode === 'Gepland';
+
+          const now = slots[0].v;
+          const kind = now === null ? 'none' : dearer(now) ? 'red' : now <= cheapMax ? 'green' : 'grey';
+          const A = {
+            red:   ['Nu niet thuis laden', 'Duurder dan de laadpaal', 'rgba(229,83,75,.12)', 'rgba(229,83,75,.45)', '#e5534b', '#f4a7a1'],
+            green: ['Prijs nu', 'Een van de goedkoopste uren', 'rgba(111,191,115,.12)', 'rgba(111,191,115,.45)', '#6fbf73', '#a8dcaa'],
+            grey:  ['Prijs nu', 'Gemiddeld uur', 'rgba(255,255,255,.03)', 'var(--divider-color, #2f2f2f)', '#9e9e9e', 'var(--primary-text-color)'],
+            none:  ['Prijs nu onbekend', 'Geen actuele prijsdata', 'rgba(255,255,255,.03)', 'var(--divider-color, #2f2f2f)', '#9e9e9e', 'var(--primary-text-color)']
+          }[kind];
+
+          const bar = (s, i) => {
+            if (s.v === null) return `<div style="flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.07)"></div>`;
+            const h = Math.round(14 + (s.v - lo) / (hi - lo) * 86);
+            const c = dearer(s.v) ? '#e5534b' : s.v <= cheapMax ? '#6fbf73' : 'rgba(255,255,255,.18)';
+            const ring = i === 0 ? 'outline:2px solid var(--primary-text-color);outline-offset:1px;' : '';
+            return `<div title="${s.hm} · € ${nl(s.v, 3)}" style="flex:1;height:${h}px;background:${c};border-radius:3px 3px 1px 1px;${ring}"></div>`;
+          };
+          const bars = slots.map(bar).join('');
+          const plan = slots.map(s => `<div style="flex:1;border-radius:2px;background:${planned && inWin(s.hm) ? 'var(--primary-text-color)' : 'transparent'}"></div>`).join('');
+          const labels = slots.map(s => `<div style="flex:1;position:relative;height:14px">${s.hour % 3 === 0 ? `<span style="position:absolute;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap" class="pb-muted">${String(s.hour).padStart(2, '0')}</span>` : ''}</div>`).join('');
+          const firstMissing = slots.find(s => s.v === null);
+          const missing = firstMissing && known.length
+            ? `<div class="pb-muted" style="font-size:12px">Prijzen vanaf ${firstMissing.hm} zijn nog niet bekend.</div>` : '';
+          const dot = (c, w) => `<span style="width:${w || 10}px;height:${w ? 4 : 10}px;border-radius:${w ? 2 : 3}px;background:${c};flex:none"></span>`;
+
+          return `<div class="pb-col" style="gap:14px" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation()">
+            <div class="pb-row" style="background:${A[2]};border:1px solid ${A[3]};border-radius:14px;padding:12px 14px">
+              <span style="width:12px;height:12px;flex:none;border-radius:6px;background:${A[4]}"></span>
+              <div class="pb-col" style="flex:1">
+                <div style="font-size:16px;font-weight:700;color:${A[5]}">${A[0]}</div>
+                <div style="font-size:13px" class="pb-muted">${A[1]}</div></div>
+              <div style="font-size:19px;font-weight:700;white-space:nowrap;flex:none">${now === null ? '—' : '€ ' + nl(now, 3)}</div>
+            </div>
+            <div class="pb-col" style="gap:6px">
+              <div class="pb-muted" style="font-size:13px">Stroomprijs thuis na aftrek ERE, komende 24 uur</div>
+              <div style="height:100px;display:flex;align-items:flex-end;gap:3px;padding:0 1px">${bars}</div>
+              <div style="display:flex;gap:3px;height:4px;padding:0 1px">${plan}</div>
+              <div style="display:flex;gap:3px;padding:0 1px">${labels}</div>
+              ${missing}
+              <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;padding-top:2px" class="pb-muted">
+                <span style="display:flex;align-items:center;gap:6px">${dot('#6fbf73')}Goedkoopst</span>
+                <span style="display:flex;align-items:center;gap:6px">${dot('#e5534b')}Duurder dan laadpaal</span>
+                ${planned ? `<span style="display:flex;align-items:center;gap:6px">${dot('var(--primary-text-color)', 14)}Gepland</span>` : ''}
+              </div>
+            </div>
+          </div>`;
+        ]]]
+
+  peblar_settings:
+    template: peblar_base
+    entity: input_text.peblar_meldingen_naar
+    triggers_update:
+      - input_number.peblar_laadpaal_tarief
+      - input_number.energieprijzen_ere_credit
+      - input_text.energieprijzen_leveranciers
+      - input_text.peblar_meldingen_naar
+    custom_fields:
+      body: >-
+        [[[
+          const call = "document.querySelector('home-assistant').hass.callService";
+          const nl = (n, d) => Number(n).toLocaleString('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d });
+          const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+          // Bedragveld: tekstinvoer met decimaal toetsenbord; komma of punt; opslaan bij verlaten of Enter.
+          const field = (label, value, onSave) => `<label class="pb-field"><span>${label}</span>
+            <span class="pb-num"><small>€</small>
+              <input type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,3})?" required
+                value="${value === null ? '' : nl(value, 3)}" aria-label="${label} in euro per kWh"
+                onkeydown="if(event.key==='Enter')this.blur()"
+                onchange="const v=Number(this.value.trim().replace(',','.'));if(!this.checkValidity()||!Number.isFinite(v)){this.reportValidity();return;}${onSave}">
+              <small>/kWh</small></span></label>`;
+          const num = (id) => { const v = Number(states[id]?.state); return Number.isFinite(v) ? v : null; };
+          const setNum = (id) => `${call}('input_number','set_value',{entity_id:'${id}',value:v})`;
+
+          // Leveranciersopslag: JSON-profielen per ingangsdatum. Een nieuwe waarde geldt vanaf vandaag;
+          // eerdere profielen blijven staan zodat oudere prijzen blijven kloppen.
+          let cfg; try { cfg = JSON.parse(states['input_text.energieprijzen_leveranciers']?.state || ''); } catch (e) { cfg = null; }
+          const profiles = (cfg && Array.isArray(cfg.profiles) ? cfg.profiles : [])
+            .filter(x => x && typeof x.from === 'string').sort((a, b) => a.from.localeCompare(b.from));
+          const today = new Date().toLocaleDateString('sv-SE');
+          const active = profiles.filter(x => x.from <= today).pop();
+          const opslag = active ? Number(active.opslag_eur_kwh) || 0 : 0;
+          const leverancier = String(active?.name || 'Leverancier').replace(/[^\w .-]/g, '');
+          const keep = esc(JSON.stringify(profiles.filter(x => x.from < today)));
+          const saveOpslag = `const p=${keep};p.push({from:'${today}',name:'${leverancier}',opslag_eur_kwh:v});`
+            + `${call}('input_text','set_value',{entity_id:'input_text.energieprijzen_leveranciers',value:JSON.stringify({profiles:p})})`;
+
+          // Meldingen: elke notify.mobile_app_*-dienst als schakelaar; de keuze staat in input_text.peblar_meldingen_naar.
+          const chosen = String(states['input_text.peblar_meldingen_naar']?.state || '').split(',')
+            .map(x => x.trim().replace(/^notify\./, '')).filter(x => /^[a-z0-9_]+$/.test(x));
+          const slug = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+            .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+          const devices = Object.values(hass.devices || {});
+          const services = Object.keys(hass.services?.notify || {}).filter(x => x.startsWith('mobile_app_'));
+          const all = [...new Set([...services, ...chosen])].sort();
+          const label = (svc) => {
+            const d = devices.find(x => 'mobile_app_' + slug(x.name) === svc);
+            const n = d ? (d.name_by_user || d.name) : svc.replace(/^mobile_app_/, '').replace(/_/g, ' ');
+            return esc(n.charAt(0).toUpperCase() + n.slice(1));
+          };
+          const rows = all.map(svc => {
+            const on = chosen.includes(svc);
+            const next = (on ? chosen.filter(x => x !== svc) : [...chosen, svc]).join(', ');
+            const gone = !services.includes(svc);
+            return `<button type="button" class="pb-toggle pb-green" role="switch" aria-checked="${on}"
+              onclick="${call}('input_text','set_value',{entity_id:'input_text.peblar_meldingen_naar',value:'${next}'})">
+              <span class="pb-col" style="flex:1;gap:2px"><span style="font-size:15px;font-weight:500">${label(svc)}</span>
+                ${gone ? '<span style="font-size:12px;color:#f4a7a1">Niet meer gevonden in Home Assistant</span>' : ''}</span>
+              <span class="pb-sw" aria-hidden="true"></span></button>`;
+          }).join('');
+
+          return `<div class="pb-col" style="gap:14px" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation()">
+            <div class="pb-panel">
+              <div class="pb-h"><ha-icon icon="mdi:currency-eur"></ha-icon>Prijzen</div>
+              ${field('Tarief wijk laadpaal', num('input_number.peblar_laadpaal_tarief'), setNum('input_number.peblar_laadpaal_tarief'))}
+              ${field('ERE-vergoeding', num('input_number.energieprijzen_ere_credit'), setNum('input_number.energieprijzen_ere_credit'))}
+              ${field('Opslag leverancier', opslag, saveOpslag)}
+              <div class="pb-muted" style="font-size:13px">Thuisprijs = EnergyZero all-in + opslag leverancier − ERE.
+                Hoger dan de wijk laadpaal? Dan kleurt het uur rood.</div>
+            </div>
+            <div class="pb-panel">
+              <div class="pb-h"><ha-icon icon="mdi:bell-outline"></ha-icon>Meldingen naar</div>
+              ${rows || '<div class="pb-muted" style="font-size:14px">Geen telefoons gevonden. Installeer de Home Assistant-app en log in.</div>'}
+              <div class="pb-muted" style="font-size:13px">Bij aansluiten van de auto en bij pauzeren of hervatten door de prijs.</div>
+            </div>
+          </div>`;
+        ]]]
+
+views:
+  - title: Peblar
+    path: peblar
+    icon: mdi:ev-station
+    type: sections
+    max_columns: 1
+    sections:
+      - type: grid
+        cards:
+          - type: custom:button-card
+            template: peblar_status
+          - type: custom:button-card
+            template: peblar_prices
+
+  - title: Instellingen
+    path: instellingen
+    icon: mdi:cog-outline
+    type: sections
+    max_columns: 1
+    sections:
+      - type: grid
+        cards:
+          - type: custom:button-card
+            template: peblar_settings

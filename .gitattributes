@@ -1,0 +1,2 @@
+# Altijd LF, ook op Windows: deze bestanden gaan ongewijzigd naar Home Assistant (Linux).
+* text=auto eol=lf

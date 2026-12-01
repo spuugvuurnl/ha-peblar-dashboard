@@ -1,0 +1,6 @@
+{
+  "host": "root@homeassistant.local",
+  "port": 22,
+  "identity_file": "~/.ssh/id_ed25519",
+  "known_hosts_file": ""
+}
