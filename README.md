@@ -4,8 +4,6 @@ Een integratie voor een Peblar-laadpaal met laadmodi, een planning op basis van 
 (EnergyZero) en een vergelijking met het tarief van de openbare laadpaal in de wijk. Inclusief een eigen,
 mobielvriendelijke dashboardkaart.
 
-> **In ontwikkeling.** De integratie werkt, maar is nog niet als release uitgebracht.
-
 ## Wat het doet
 
 - **Vier modi:**
