@@ -92,5 +92,52 @@
       "title": "Price source missing for {naam}",
       "description": "The price source ({bron}) of {naam} was not found. Add the integration again or choose another price source under Configure."
     }
+  },
+  "entity": {
+    "select": {
+      "modus": {
+        "name": "Mode",
+        "state": {
+          "uit": "Off",
+          "direct": "Direct",
+          "zon": "Solar",
+          "gepland": "Planned"
+        }
+      }
+    },
+    "switch": {
+      "altijd_laden": {
+        "name": "Always charge"
+      }
+    },
+    "text": {
+      "laadblokken": {
+        "name": "Charging blocks"
+      }
+    },
+    "number": {
+      "tarief_laadpaal": {
+        "name": "Public charger tariff"
+      },
+      "ere": {
+        "name": "ERE credit"
+      },
+      "opslag": {
+        "name": "Supplier surcharge"
+      }
+    },
+    "sensor": {
+      "stroomprijs_thuis": {
+        "name": "Home electricity price"
+      },
+      "beslissing": {
+        "name": "Decision"
+      }
+    },
+    "binary_sensor": {
+      "prijs_rood": {
+        "name": "Price red now"
+      }
+    }
   }
 }

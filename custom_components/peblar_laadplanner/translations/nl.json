@@ -92,5 +92,52 @@
       "title": "Prijsbron ontbreekt voor {naam}",
       "description": "De prijsbron ({bron}) van {naam} is niet gevonden. Voeg de integratie opnieuw toe of kies onder Configureren een andere prijsbron."
     }
+  },
+  "entity": {
+    "select": {
+      "modus": {
+        "name": "Modus",
+        "state": {
+          "uit": "Uit",
+          "direct": "Direct",
+          "zon": "Zon",
+          "gepland": "Gepland"
+        }
+      }
+    },
+    "switch": {
+      "altijd_laden": {
+        "name": "Altijd laden"
+      }
+    },
+    "text": {
+      "laadblokken": {
+        "name": "Laadblokken"
+      }
+    },
+    "number": {
+      "tarief_laadpaal": {
+        "name": "Tarief laadpaal in de wijk"
+      },
+      "ere": {
+        "name": "ERE-vergoeding"
+      },
+      "opslag": {
+        "name": "Leveranciersopslag"
+      }
+    },
+    "sensor": {
+      "stroomprijs_thuis": {
+        "name": "Stroomprijs thuis"
+      },
+      "beslissing": {
+        "name": "Beslissing"
+      }
+    },
+    "binary_sensor": {
+      "prijs_rood": {
+        "name": "Prijs nu rood"
+      }
+    }
   }
 }

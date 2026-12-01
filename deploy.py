@@ -17,12 +17,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
-FILES = {  # bestand in de repo -> pad op Home Assistant
-    'packages/peblar_planning.yaml': '/config/packages/peblar_planning.yaml',
-    'packages/peblar_energieprijzen.yaml': '/config/packages/peblar_energieprijzen.yaml',
-    'dashboards/peblar.yaml': '/config/dashboards/peblar.yaml',
-}
-# De integratie (in ontwikkeling): alle bestanden onder custom_components/, zonder Python-cache.
+FILES: dict[str, str] = {}  # bestand in de repo -> pad op Home Assistant
+# De integratie: alle bestanden onder custom_components/, zonder Python-cache.
 FILES.update({
     path.relative_to(ROOT).as_posix(): '/config/' + path.relative_to(ROOT).as_posix()
     for path in sorted((ROOT / 'custom_components').rglob('*'))
