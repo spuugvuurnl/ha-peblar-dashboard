@@ -22,6 +22,12 @@ FILES = {  # bestand in de repo -> pad op Home Assistant
     'packages/peblar_energieprijzen.yaml': '/config/packages/peblar_energieprijzen.yaml',
     'dashboards/peblar.yaml': '/config/dashboards/peblar.yaml',
 }
+# De integratie (in ontwikkeling): alle bestanden onder custom_components/, zonder Python-cache.
+FILES.update({
+    path.relative_to(ROOT).as_posix(): '/config/' + path.relative_to(ROOT).as_posix()
+    for path in sorted((ROOT / 'custom_components').rglob('*'))
+    if path.is_file() and '__pycache__' not in path.parts
+})
 
 
 def ssh_command(cfg):
@@ -80,6 +86,7 @@ def deploy(cfg, restart):
     for i, (local, target) in enumerate(FILES.items()):
         data = base64.b64encode((ROOT / local).read_bytes()).decode('ascii')
         lines += [f'if [ -f "{target}" ]; then cp "{target}" "$backup/{i}"; else touch "$backup/{i}.absent"; fi',
+                  f'mkdir -p "$(dirname "{target}")"',
                   f'printf %s {data} | base64 -d > "{target}"']
     restore = []
     for i, target in enumerate(FILES.values()):

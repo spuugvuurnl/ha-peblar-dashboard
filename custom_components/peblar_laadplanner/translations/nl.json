@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Laadpaal en prijzen",
+        "description": "Kies je Peblar en waar de stroomprijzen vandaan komen. De laadplanner start in meekijkmodus: hij rekent mee, maar schakelt de laadpaal pas als je dat aanzet onder Configureren.",
+        "sections": {
+          "laadpaal": {
+            "name": "Laadpaal",
+            "data": {
+              "device_id": "Peblar-laadpaal"
+            }
+          },
+          "prijzen": {
+            "name": "Prijzen",
+            "data": {
+              "prijsbron": "Prijsbron",
+              "tarief_wijk_laadpaal": "Tarief laadpaal in de wijk",
+              "ere_vergoeding": "ERE-vergoeding",
+              "opslag_leverancier": "Leveranciersopslag"
+            },
+            "data_description": {
+              "prijsbron": "Integratie die de uurprijzen levert.",
+              "tarief_wijk_laadpaal": "Optioneel. Vul in wat je per kWh betaalt bij de openbare laadpaal in de wijk. Uren waarin thuisladen duurder is, kleuren rood. In de stand ‘Direct’ pauzeert het laden tijdens die uren, tenzij ‘Altijd laden’ aanstaat. Laat dit veld leeg om de vergelijking uit te schakelen.",
+              "ere_vergoeding": "Vul de vergoeding per kWh in die je ontvangt voor thuisladen. Ontvang je geen ERE-vergoeding? Laat de waarde op 0 staan.",
+              "opslag_leverancier": "Vul de opslag per kWh in die je energieleverancier boven op de all-inprijs rekent. Een wijziging gaat vandaag in."
+            }
+          }
+        }
+      },
+      "meldingen": {
+        "title": "Meldingen",
+        "description": "Welke telefoons krijgen een melding bij het aansluiten van de auto en bij pauzeren of hervatten door de prijs? Gevonden telefoons met de Home Assistant-app: {telefoons}.",
+        "data": {
+          "meldingen_naar": "Meldingen naar"
+        }
+      }
+    },
+    "error": {
+      "peblar_entities_missing": "Van deze laadpaal zijn de bedieningsentiteiten (laden aan/uit) niet gevonden. Controleer of de Peblar-integratie goed werkt."
+    },
+    "abort": {
+      "no_peblar": "Voeg eerst de Peblar-integratie toe (Instellingen > Apparaten & diensten > Integratie toevoegen > Peblar).",
+      "no_price_source": "Voeg eerst een prijsbron toe, bijvoorbeeld de integratie EnergyZero.",
+      "already_configured": "Deze laadpaal heeft al een laadplanner."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Laadplanner instellen",
+        "sections": {
+          "prijzen": {
+            "name": "Prijzen",
+            "data": {
+              "prijsbron": "Prijsbron",
+              "tarief_wijk_laadpaal": "Tarief laadpaal in de wijk",
+              "ere_vergoeding": "ERE-vergoeding",
+              "opslag_leverancier": "Leveranciersopslag"
+            },
+            "data_description": {
+              "opslag_leverancier": "Vul de opslag per kWh in die je energieleverancier boven op de all-inprijs rekent. Een wijziging gaat vandaag in.",
+              "tarief_wijk_laadpaal": "Optioneel. Vul in wat je per kWh betaalt bij de openbare laadpaal in de wijk. Uren waarin thuisladen duurder is, kleuren rood. In de stand ‘Direct’ pauzeert het laden tijdens die uren, tenzij ‘Altijd laden’ aanstaat. Laat dit veld leeg om de vergelijking uit te schakelen.",
+              "ere_vergoeding": "Vul de vergoeding per kWh in die je ontvangt voor thuisladen. Ontvang je geen ERE-vergoeding? Laat de waarde op 0 staan."
+            }
+          },
+          "meldingen": {
+            "name": "Meldingen",
+            "data": {
+              "meldingen_naar": "Meldingen naar"
+            }
+          },
+          "aansturing": {
+            "name": "Aansturing",
+            "data": {
+              "aansturen": "Laadpaal aansturen"
+            },
+            "data_description": {
+              "aansturen": "Uit = meekijkmodus: de laadplanner rekent en logt, maar schakelt de laadpaal niet. Zet dit pas aan als er geen andere automatisering de Peblar aanstuurt."
+            }
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "peblar_missing": {
+      "title": "Peblar niet gevonden voor {naam}",
+      "description": "De laadpaal van {naam} is niet (meer) gevonden of de Peblar-integratie werkt niet. Controleer de Peblar-integratie, of verwijder de laadplanner en voeg hem opnieuw toe."
+    },
+    "price_source_missing": {
+      "title": "Prijsbron ontbreekt voor {naam}",
+      "description": "De prijsbron ({bron}) van {naam} is niet gevonden. Voeg de integratie opnieuw toe of kies onder Configureren een andere prijsbron."
+    }
+  }
+}

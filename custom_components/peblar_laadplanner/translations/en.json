@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Charger and prices",
+        "description": "Choose your Peblar and where electricity prices come from. The planner starts in watch-only mode: it calculates along, but only controls the charger once you enable that under Configure.",
+        "sections": {
+          "laadpaal": {
+            "name": "Charger",
+            "data": {
+              "device_id": "Peblar charger"
+            }
+          },
+          "prijzen": {
+            "name": "Prices",
+            "data": {
+              "prijsbron": "Price source",
+              "tarief_wijk_laadpaal": "Public charger tariff",
+              "ere_vergoeding": "ERE credit",
+              "opslag_leverancier": "Supplier surcharge"
+            },
+            "data_description": {
+              "prijsbron": "Integration that provides the hourly prices.",
+              "tarief_wijk_laadpaal": "Optional. Enter what you pay per kWh at the public charger in your neighbourhood. Hours in which charging at home is more expensive turn red. In ‘Direct’ mode, charging pauses during those hours unless ‘Always charge’ is on. Leave this field empty to turn the comparison off.",
+              "ere_vergoeding": "Enter the credit per kWh you receive for charging at home. Don't receive an ERE credit? Leave the value at 0.",
+              "opslag_leverancier": "Enter the surcharge per kWh your energy supplier charges on top of the all-in price. A change takes effect today."
+            }
+          }
+        }
+      },
+      "meldingen": {
+        "title": "Notifications",
+        "description": "Which phones get a notification when the car is plugged in and when charging pauses or resumes because of the price? Phones found with the Home Assistant app: {telefoons}.",
+        "data": {
+          "meldingen_naar": "Notify"
+        }
+      }
+    },
+    "error": {
+      "peblar_entities_missing": "The control entities (charge on/off) of this charger were not found. Check that the Peblar integration works."
+    },
+    "abort": {
+      "no_peblar": "Add the Peblar integration first (Settings > Devices & services > Add integration > Peblar).",
+      "no_price_source": "Add a price source first, for example the EnergyZero integration.",
+      "already_configured": "This charger already has a planner."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Planner settings",
+        "sections": {
+          "prijzen": {
+            "name": "Prices",
+            "data": {
+              "prijsbron": "Price source",
+              "tarief_wijk_laadpaal": "Public charger tariff",
+              "ere_vergoeding": "ERE credit",
+              "opslag_leverancier": "Supplier surcharge"
+            },
+            "data_description": {
+              "opslag_leverancier": "Enter the surcharge per kWh your energy supplier charges on top of the all-in price. A change takes effect today.",
+              "tarief_wijk_laadpaal": "Optional. Enter what you pay per kWh at the public charger in your neighbourhood. Hours in which charging at home is more expensive turn red. In ‘Direct’ mode, charging pauses during those hours unless ‘Always charge’ is on. Leave this field empty to turn the comparison off.",
+              "ere_vergoeding": "Enter the credit per kWh you receive for charging at home. Don't receive an ERE credit? Leave the value at 0."
+            }
+          },
+          "meldingen": {
+            "name": "Notifications",
+            "data": {
+              "meldingen_naar": "Notify"
+            }
+          },
+          "aansturing": {
+            "name": "Control",
+            "data": {
+              "aansturen": "Control the charger"
+            },
+            "data_description": {
+              "aansturen": "Off = watch-only: the planner calculates and logs, but does not switch the charger. Only enable this when no other automation controls the Peblar."
+            }
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "peblar_missing": {
+      "title": "Peblar not found for {naam}",
+      "description": "The charger of {naam} can no longer be found or the Peblar integration is not working. Check the Peblar integration, or remove the planner and add it again."
+    },
+    "price_source_missing": {
+      "title": "Price source missing for {naam}",
+      "description": "The price source ({bron}) of {naam} was not found. Add the integration again or choose another price source under Configure."
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "domain": "peblar_laadplanner",
+  "name": "Peblar laadplanner",
+  "after_dependencies": ["energyzero", "mobile_app", "notify", "peblar"],
+  "codeowners": ["@spuugvuurnl"],
+  "config_flow": true,
+  "documentation": "https://github.com/spuugvuurnl/ha-peblar-dashboard",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/spuugvuurnl/ha-peblar-dashboard/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
