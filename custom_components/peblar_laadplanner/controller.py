@@ -100,6 +100,8 @@ class Controller:
         if stored := await self._store.async_load():
             self.price_paused = bool(stored.get("prijspauze"))
             self.log = list(stored.get("log", []))[-MAX_LOG:]
+            if self.log:
+                self.decision = self.log[-1]["beslissing"]
         mode, override, blocks = self.own("select", "modus"), self.own("switch", "altijd_laden"), self.own("text", "laadblokken")
         status = self.peblar.get("status")
         self._unsubs += [

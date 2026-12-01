@@ -18,6 +18,7 @@ from homeassistant.loader import async_get_integration
 from .const import CONF_CONTROL, CONF_DEVICE_ID, CONF_PRICE_SOURCE, DOMAIN, LOGGER
 from .controller import Controller
 from .coordinator import PriceCoordinator
+from .dashboard import async_register_dashboard, async_remove_dashboard
 from .helpers import device_name, peblar_entities
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.TEXT]
@@ -28,6 +29,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Start de laadplanner: prijzen, entiteiten en kaart (laadlogica volgt in een volgende stap)."""
     _check_requirements(hass, entry)
     await _register_card(hass)
+    # Dashboard 'Peblar' in de zijbalk; bij meerdere laadplanners levert de eerste het dashboard.
+    if async_register_dashboard(hass):
+        hass.data[f"{DOMAIN}_dashboard"] = entry.entry_id
 
     coordinator = PriceCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
@@ -54,6 +58,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Stop de laadplanner."""
+    if hass.data.get(f"{DOMAIN}_dashboard") == entry.entry_id:
+        async_remove_dashboard(hass)
+        hass.data.pop(f"{DOMAIN}_dashboard")
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

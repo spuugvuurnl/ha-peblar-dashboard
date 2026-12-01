@@ -2,7 +2,7 @@
 
 Een integratie voor een Peblar-laadpaal met laadmodi, een planning op basis van de dynamische stroomprijs
 (EnergyZero) en een vergelijking met het tarief van de openbare laadpaal in de wijk. Inclusief een eigen,
-mobielvriendelijke dashboardkaart.
+mobielvriendelijk dashboard dat automatisch in de zijbalk verschijnt.
 
 ## Wat het doet
 
@@ -28,7 +28,7 @@ mobielvriendelijke dashboardkaart.
 - **EnergyZero-integratie:** de standaardintegratie in HA, voor de stroomprijzen.
 - **Optioneel:** de **Home Assistant-app** op je telefoon, voor meldingen.
 
-Er zijn geen extra dashboardkaarten (zoals button-card) nodig; de kaart wordt meegeleverd.
+Er zijn geen extra dashboardkaarten (zoals button-card) nodig: de kaart en het dashboard worden meegeleverd.
 
 ## Installeren
 
@@ -39,15 +39,16 @@ Er zijn geen extra dashboardkaarten (zoals button-card) nodig; de kaart wordt me
    - Scherm 1: kies je Peblar, de prijsbron, en (optioneel) het tarief van de laadpaal in de wijk, de ERE-vergoeding
      en de leveranciersopslag.
    - Scherm 2: kies welke telefoons meldingen krijgen.
-4. **Pagina verversen** (in de app: omlaag vegen of de app herstarten). Dan kent je browser of app de nieuwe kaart.
-5. **Kaart toevoegen** aan een dashboard (bijvoorbeeld een nieuw dashboard *Peblar*), via een kaart in YAML-modus:
+4. **Pagina verversen** (in de app: omlaag vegen of de app herstarten). In de zijbalk staat nu het dashboard
+   **Peblar**, met de tabbladen *Peblar* (status, modi, blokken, prijzen) en *Instellingen*.
+5. **Eigen dashboard (optioneel):** het dashboard Peblar wordt door de integratie geleverd en groeit mee bij updates,
+   maar is niet te bewerken. Wil je de kaart op een eigen dashboard, voeg dan een kaart toe in YAML-modus:
 
    ```yaml
    type: custom:peblar-laadplanner-card
    onderdeel: status        # of: prijzen, instellingen
    ```
 
-   Een handige indeling: een tabblad met de onderdelen `status` en `prijzen`, en een tabblad met `instellingen`.
 6. **Aansturen aanzetten:** zet bij Instellingen > Apparaten & diensten > Peblar laadplanner > **Configureren** de
    optie **Laadpaal aansturen** aan. Doe dat pas als geen andere automatisering je Peblar aanstuurt.
 
